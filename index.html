@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Losowanie imienia</title>
+<style>
+:root{--bg:#f6f6f9;--card:#fff;--text:#1d1d24;--muted:#666;--accent:#4f46e5;--err:#c62828;--border:#d5d5de}
+@media (prefers-color-scheme:dark){:root{--bg:#15151b;--card:#1f1f28;--text:#f0f0f5;--muted:#a0a0b0;--accent:#818cf8;--err:#ef9a9a;--border:#3a3a48}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+main{width:min(92vw,400px);background:var(--card);padding:1.6rem;border-radius:16px;box-shadow:0 4px 20px #0002}
+h1{margin:0 0 .3rem;font-size:1.5rem}p{color:var(--muted);margin:.2rem 0 1rem}
+label{display:block;margin:.8rem 0 .3rem;font-size:.9rem}
+input{width:100%;box-sizing:border-box;padding:.7rem;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);font-size:1rem}
+button{margin-top:1.2rem;width:100%;padding:.8rem;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:1rem;cursor:pointer}
+button:disabled{opacity:.5}
+#out{margin-top:1.2rem;text-align:center}
+.result{font-size:2rem;font-weight:700;color:var(--accent);margin:.3rem 0}
+.err{color:var(--err)}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎲 Losowanie imienia</h1>
+  <p id="left">Ładowanie…</p>
+  <div id="form">
+    <label for="name">Twoje imię</label>
+    <input id="name" autocomplete="given-name" maxlength="60">
+    <label for="phone">Numer telefonu</label>
+    <input id="phone" type="tel" autocomplete="tel" maxlength="20">
+    <button id="go">Losuj</button>
+  </div>
+  <div id="out" aria-live="polite"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function status(){
+  try{ const r = await (await fetch('/api/status')).json();
+    $('left').textContent = r.left > 0 ? `Pozostało imion do wylosowania: ${r.left}` : 'Wszystkie imiona zostały wylosowane.';
+  }catch{ $('left').textContent=''; }
+}
+$('go').onclick = async () => {
+  $('go').disabled = true; $('out').textContent = '';
+  try{
+    const r = await fetch('/api/draw',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:$('name').value,phone:$('phone').value})});
+    const d = await r.json();
+    if(r.ok){
+      $('form').style.display='none';
+      $('out').innerHTML = `<div>${d.again?'Twoje wcześniej wylosowane imię:':'Wylosowano:'}</div><div class="result"></div><small>Zapamiętaj – nie można losować ponownie.</small>`;
+      $('out').querySelector('.result').textContent = d.drawn;
+    } else { $('out').innerHTML = '<span class="err"></span>'; $('out').firstChild.textContent = d.error || 'Błąd.'; }
+  }catch{ $('out').innerHTML='<span class="err">Brak połączenia z serwerem.</span>'; }
+  $('go').disabled = false; status();
+};
+status();
+</script>
+</body>
+</html>

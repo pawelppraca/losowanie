@@ -1,0 +1,6 @@
+Monika; Paweł
+Paweł; Monika
+Maria;Kazimierz
+Kazimierz; Maria
+Elżbieta; Zdzisław
+Zdzisław;Elżbieta
